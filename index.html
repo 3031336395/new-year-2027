@@ -68,12 +68,23 @@ h1 {
 .start svg {width:12px;height:12px}
 .start:hover {transform:translateY(-2px);box-shadow:0 4px 25px #dca65b30}
 .start:active {transform:scale(.97)}
-.couple {display:flex;flex-direction:column;align-items:center;gap:9px;margin-bottom:2px;pointer-events:none;text-align:center}
-.couple-days {font:400 10.5px/1.4 var(--serif);letter-spacing:.28em;text-indent:.28em;color:#e3bd8b;opacity:.9}
-@media (max-width:520px) {.couple-days {font-size:10px;letter-spacing:.14em;text-indent:.14em}}
-.couple-names {font:500 clamp(18px,2.05vw,25px)/1.2 var(--serif);letter-spacing:.32em;text-indent:.32em;color:#f6dfb4;text-shadow:0 2px 26px #b07c2c66}
+.couple {display:flex;flex-direction:column;align-items:center;gap:9px;margin-bottom:2px;pointer-events:none;text-align:center;max-width:97vw}
+.couple-days {font:400 10.5px/1.4 var(--serif);letter-spacing:.28em;text-indent:.28em;color:#e3bd8b;opacity:.9;white-space:nowrap}
+.couple-names {font:500 clamp(18px,2.05vw,25px)/1.2 var(--serif);letter-spacing:.32em;text-indent:.32em;color:#f6dfb4;text-shadow:0 2px 26px #b07c2c66;white-space:nowrap}
 .couple-names i {font-style:normal;color:#e2b47a;padding:0 .1em}
-.couple-note {font:400 10.5px/1.4 var(--serif);letter-spacing:.26em;text-indent:.26em;color:#cbb494;opacity:.82}
+.couple-note {font:400 10.5px/1.4 var(--serif);letter-spacing:.26em;text-indent:.26em;color:#cbb494;opacity:.82;white-space:nowrap}
+@media (max-width:520px) {
+  .couple {gap:7px}
+  .couple-days {font-size:clamp(8px,2.5vw,9.6px);letter-spacing:.1em;text-indent:.1em}
+  .couple-names {font-size:clamp(15px,5vw,22px);letter-spacing:.12em;text-indent:.12em}
+  .couple-note {font-size:9.4px;letter-spacing:.13em;text-indent:.13em}
+}
+@media (max-height:440px) and (orientation:landscape) {
+  .couple {gap:5px;margin-bottom:0}
+  .couple-days {font-size:8.8px;letter-spacing:.12em;text-indent:.12em}
+  .couple-names {font-size:clamp(14px,2.4vw,20px);letter-spacing:.16em;text-indent:.16em}
+  .couple-note {font-size:8.8px;letter-spacing:.14em;text-indent:.14em}
+}
 .playing .opening {opacity:0;visibility:hidden;pointer-events:none}
 .chapters {
   position:absolute;z-index:6;top:max(calc(env(safe-area-inset-top) + 58px),calc(clamp(14px,3.3vh,34px) + 49px));
@@ -4537,5 +4548,71 @@ License: GPL-3+
   const ask = () => { if (document.visibilityState !== 'visible') return; if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); };
   ask();
   document.addEventListener('visibilitychange', ask);
+})();</script>
+<style>
+#splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:radial-gradient(125% 95% at 50% 44%,#32080f 0%,#170309 58%,#070104 100%);
+  opacity:1;transition:opacity 1s ease,visibility 1s;}
+#splash.gone{opacity:0;visibility:hidden;pointer-events:none}
+#splash .sp-mark{font:600 clamp(21px,4.2vw,40px)/1.3 var(--serif);letter-spacing:.2em;text-indent:.2em;
+  color:#f7ddae;text-shadow:0 0 36px #c98f3a55,0 2px 3px #0007;animation:spIn 1.5s ease both}
+#splash .sp-line{width:min(190px,44vw);height:1px;background:linear-gradient(90deg,transparent,#d0a15a,transparent);
+  opacity:.75;animation:spLine 1.6s .25s ease both}
+#splash .sp-sub{font:400 clamp(9px,1.4vw,12px)/1 var(--serif);letter-spacing:.44em;text-indent:.44em;color:#bda07a;
+  opacity:.85;animation:spIn 1.5s .18s ease both}
+@keyframes spIn{from{opacity:0;transform:translateY(9px);letter-spacing:.34em}to{opacity:1;transform:none}}
+@keyframes spLine{from{opacity:0;transform:scaleX(.2)}to{opacity:.75;transform:none}}
+</style>
+<div id="splash" aria-hidden="true">
+  <div class="sp-mark">归野橙 <span style="color:#e6b87c">×</span> 梨树园</div>
+  <div class="sp-line"></div>
+  <div class="sp-sub">2026 — 2027</div>
+</div>
+<script>/* 启动页：1.9 秒后淡出 */
+(() => {
+  const sp = document.getElementById('splash');
+  if (!sp) return;
+  const go = () => { sp.classList.add('gone'); setTimeout(() => { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 1200); };
+  setTimeout(go, 1900);
+})();</script>
+<script>/* 背景音乐：把 bgm.mp3（或 bgm.m4a / bgm.ogg）放在同目录即可自动播放；没有文件就静默跳过 */
+(() => {
+  const a = document.createElement('audio');
+  a.loop = true;
+  a.preload = 'auto';
+  a.volume = 0.55;
+  a.setAttribute('playsinline', '');
+  a.style.display = 'none';
+  ['bgm.mp3', 'bgm.m4a', 'bgm.ogg'].forEach(name => {
+    const s = document.createElement('source');
+    s.src = name;
+    a.appendChild(s);
+  });
+  document.body.appendChild(a);
+
+  let wantOn = true, armed = false, dead = false;
+  a.addEventListener('error', () => { dead = true; });
+
+  const tryPlay = () => {
+    if (dead || !wantOn) return;
+    const p = a.play();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  };
+  const arm = () => { if (armed) return; armed = true; tryPlay(); };
+  ['pointerdown', 'touchstart', 'keydown'].forEach(t =>
+    document.addEventListener(t, arm, { once: true, capture: true }));
+
+  const btn = document.getElementById('sound');
+  if (btn) btn.addEventListener('click', () => {
+    setTimeout(() => {
+      wantOn = btn.getAttribute('aria-pressed') === 'true';
+      if (wantOn) tryPlay(); else a.pause();
+    }, 0);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) a.pause();
+    else if (wantOn && armed) tryPlay();
+  });
 })();</script></body>
 </html>
